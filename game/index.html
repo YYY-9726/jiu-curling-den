@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>九的冰壶小屋 · Jiu's Curling Den</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="paw" viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse cx="32" cy="42" rx="14" ry="11" fill="#f5c542"/>
+      <ellipse cx="13" cy="30" rx="6" ry="8" fill="#f5c542" transform="rotate(-18 13 30)"/>
+      <ellipse cx="24" cy="20" rx="6" ry="9" fill="#f5c542" transform="rotate(-6 24 20)"/>
+      <ellipse cx="40" cy="20" rx="6" ry="9" fill="#f5c542" transform="rotate(6 40 20)"/>
+      <ellipse cx="51" cy="30" rx="6" ry="8" fill="#f5c542" transform="rotate(18 51 30)"/>
+    </svg>
+    <div>
+      <h1>九的冰壶小屋</h1>
+      <p class="subtitle">Jiu's Curling Den · 你（红队）对 AI（蓝队）· 十局定胜负</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <label class="diff-label" for="difficulty">AI 难度</label>
+    <select id="difficulty">
+      <option value="easy">简单 · 小猫陪练</option>
+      <option value="normal" selected>普通 · 认真对手</option>
+      <option value="hard">困难 · 冰场老手</option>
+    </select>
+    <button id="btn-mute" class="btn btn-ghost" type="button">🔊 音效开</button>
+    <button id="btn-new" class="btn btn-ghost" type="button">新比赛</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="rink-wrap">
+    <canvas id="rink" width="980" height="620"></canvas>
+    <div id="banner" class="banner hidden"></div>
+  </section>
+
+  <aside class="panel">
+    <div class="card scoreboard-card">
+      <h2>计分牌 <span class="en">Scoreboard</span></h2>
+      <table id="scoreboard" class="scoreboard"></table>
+      <div class="turn-line">
+        <span id="turn-indicator" class="turn-indicator"></span>
+        <span id="hammer-indicator" class="hammer-indicator"></span>
+      </div>
+      <div class="stones-line">
+        <div><span class="dot dot-red"></span>你 <span id="stones-red" class="stones"></span></div>
+        <div><span class="dot dot-blue"></span>AI <span id="stones-blue" class="stones"></span></div>
+      </div>
+    </div>
+
+    <div class="card controls-card">
+      <h2>投壶控制 <span class="en">Delivery</span></h2>
+      <div class="control-row">
+        <label for="aim">方向 <span class="key">←</span><span class="key">→</span></label>
+        <input id="aim" type="range" min="-12" max="12" step="0.1" value="0">
+        <span id="aim-val" class="val">0.0°</span>
+      </div>
+      <div class="control-row">
+        <label for="power">力度 <span class="key">↑</span><span class="key">↓</span></label>
+        <input id="power" type="range" min="0" max="100" step="1" value="42">
+        <span id="power-val" class="val">42</span>
+      </div>
+      <div class="power-scale" aria-hidden="true">
+        <span class="tick" style="left:22%"></span><span class="tick" style="left:42%"></span>
+        <span class="tick" style="left:58%"></span><span class="tick" style="left:78%"></span>
+      </div>
+      <div class="power-hints"><span>守卫≈22</span><span>进营≈42</span><span>贴壶≈58</span><span>击打≈78+</span></div>
+      <div class="control-row">
+        <label>旋向 <span class="key">Q</span><span class="key">E</span></label>
+        <div class="seg">
+          <button id="spin-left" class="seg-btn" type="button">↺ 左旋</button>
+          <button id="spin-right" class="seg-btn active" type="button">右旋 ↻</button>
+        </div>
+      </div>
+      <button id="btn-throw" class="btn btn-primary" type="button">投壶（空格）</button>
+      <button id="btn-sweep" class="btn btn-sweep" type="button">按住扫冰（S / 鼠标按住冰面）</button>
+      <p class="tip">扫冰能让冰壶滑得更远、弧线更直。拖拽冰面可定方向+力度（触控同样），虚线是预计轨迹、✕ 是预计落点。</p>
+    </div>
+
+    <div class="card rules-card">
+      <h2>规则速记</h2>
+      <ul>
+        <li>每局双方各投 8 壶，轮流投掷，后手方投最后一壶（后手优势）。</li>
+        <li>离大本营中心最近的一方得分，每颗比对方最近壶更近的壶得 1 分。</li>
+        <li>未过远端前掷线、滑出边线或底线的壶会被移出。</li>
+        <li>自由防守区规则：本局前 4 壶，对方不能击出防守区的守卫壶。</li>
+        <li>得分方下一局先手；空白局后手不变。十局后平局加赛一局。</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<footer class="footer">原创小游戏 · 纯原生 HTML/CSS/JS · 离线可玩 · MIT 许可</footer>
+
+<script src="js/physics.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
