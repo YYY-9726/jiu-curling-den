@@ -1,5 +1,11 @@
 # 九的冰壶小屋 · Jiu's Curling Den
 
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/YYY-9726/jiu-curling-den/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/YYY-9726/jiu-curling-den/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+
+Built for the [make.fun curling bounty](https://make.fun/bounty/best-curling-game-20261228-2125).
+
 一款俯视视角的冰壶小游戏：你（红队）对 AI（蓝队），十局完整赛制。
 纯原生 HTML/CSS/JS，零依赖、零网络请求，打开 `game/index.html` 即可离线游玩。
 
