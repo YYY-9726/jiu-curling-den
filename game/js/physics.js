@@ -38,8 +38,8 @@ function stepPhysics(stones, dt, sweepingTeam) {
       if (sp <= 0) { s.moving = false; continue; }
       s.moving = true;
       const swept = sweepingTeam === s.team && s.thrown;
-      // 摩擦减速（沿速度反方向）
-      const dec = Phys.friction * (swept ? Phys.sweepFriction : 1);
+      // 摩擦减速（沿速度反方向）；activeSweepFriction 由强化/技能在投壶时设定
+      const dec = Phys.friction * (swept ? (Phys.activeSweepFriction || Phys.sweepFriction) : 1);
       let nsp = Math.max(0, sp - dec * h);
       // 旋转弧线：速度越慢弧线越明显（真实冰壶特性），扫冰可压直
       const curlK = Phys.curlAccel * (1 - Math.min(1, sp / 640)) * (swept ? Phys.sweepCurl : 1);

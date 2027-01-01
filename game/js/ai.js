@@ -84,7 +84,7 @@ const AI = {
       for (const [ox, oy] of draws)
         add(this.aimAt(Rink.house.x + ox, Rink.centerY + oy, 4, spin), "AI 投壶进营");
     // 守卫
-    const guards = full ? [[-215, 0], [-195, -62], [-195, 62]] : [[-210, 0]];
+    const guards = full ? [[-173, 0], [-178, -62], [-178, 62]] : [[-173, 0]];
     for (const spin of spins)
       for (const [ox, oy] of guards)
         add(this.aimAt(Rink.house.x + ox, Rink.centerY + oy, 0, spin), "AI 放下守卫壶");
@@ -137,7 +137,7 @@ const AI = {
       plan = this.aimAt(theirs[0].x, theirs[0].y, 150, spin);
       plan.label = "AI 选择击打！";
     } else if (Math.random() < 0.3 && mine.length < 3) {
-      plan = this.aimAt(Rink.house.x - 215, Rink.centerY + (Math.random() * 90 - 45), 0, spin);
+      plan = this.aimAt(Rink.house.x - 173, Rink.centerY + (Math.random() * 90 - 45), 0, spin);
       plan.label = "AI 放下守卫壶";
     } else {
       plan = this.aimAt(Rink.house.x - 12, Rink.centerY + (Math.random() * 80 - 40), 4, spin);

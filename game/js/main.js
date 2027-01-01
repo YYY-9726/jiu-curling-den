@@ -17,6 +17,10 @@ const game = {
   particles: [],
   snapshot: null, aiTimer: 0, pauseTimer: 0,
   difficulty: "normal",
+  intent: "draw", intentLabel: "进营 Draw", predictLabel: "",
+  skills: { sweep: 1, precision: 1, steady: 1 },       // 玩家技能：每场各 1 次
+  aiSkills: { sweep: 1, precision: 1 },                // AI 对应技能，防无解
+  armedSkill: null, sweptThisThrow: false, maxDeficit: 0,
 };
 
 /* 粒子：碰撞冰屑 + 得分庆祝爪印 */
@@ -46,6 +50,9 @@ Phys.onCollide = (x, y, strength) => {
 };
 function newMatch() {
   game.end = 1; game.hammer = "blue";
+  game.skills = { sweep: 1, precision: 1, steady: 1 };
+  game.aiSkills = { sweep: 1, precision: 1 };
+  game.armedSkill = null; game.maxDeficit = 0;
   game.scores = []; game.total = { red: 0, blue: 0 };
   startEnd();
   UI.hideBanner();
@@ -74,6 +81,20 @@ function throwStone(team, angleDeg, power, spin) {
   Sound.throwStone();
   spawnParticles(Rink.releaseX, Rink.centerY, 8, ["#ffffff", "#cfe6fb"], false);
   game.aiSweep = team === "blue" && Math.random() < 0.55;
+  game.sweptThisThrow = false;
+  if (team === "red") {
+    Phys.activeSweepFriction = Meta.sweepFriction() * (game.armedSkill === "sweep" ? 0.7 : 1);
+    if (game.armedSkill) {
+      game.skills[game.armedSkill]--;
+      const a = Meta.unlock("skill_user");
+      if (a) toast(`🏅 成就解锁：${a.icon} ${a.name} +20 金币`);
+      game.armedSkill = null;
+    }
+  } else if (game.aiSkills.sweep > 0 && Math.random() < 0.3) {
+    game.aiSkills.sweep--; game.aiSweep = true;
+    Phys.activeSweepFriction = Phys.sweepFriction * 0.7;
+    game.message = "AI 使用技能：强力扫冰！";
+  } else Phys.activeSweepFriction = Phys.sweepFriction;
   game.message = team === "red" ? "冰壶滑行中…按住 S 扫冰！" : game.message;
 }
 function playerThrow() {
@@ -108,6 +129,17 @@ function settleThrow() {
     game.message = "未过前掷线，冰壶移出";
   }
   for (const s of game.stones) { s.thrown = false; s.trail = []; }
+  Phys.activeSweepFriction = null;
+  if (thrown && thrown.team === "red" && game.stones.includes(thrown)) {
+    if (inHouse(thrown)) award("first_draw");
+    if (distToButton(thrown) <= Rink.house.rButton + Rink.stoneR) award("button");
+    if (game.sweptThisThrow && inHouse(thrown)) award("sweep_save");
+  }
+  if (thrown && thrown.team === "red" && game.snapshot) {
+    const before = game.snapshot.filter(x => x.team === "blue").length;
+    const after = game.stones.filter(x => x.team === "blue").length;
+    if (after < before) award("takeout");
+  }
   game.activeStone = null;
   finishTurn();
 }
@@ -134,9 +166,13 @@ function scoreEnd() {
   if (game.end <= 10) game.scores[game.end - 1] = { red, blue };
   game.total.red += red; game.total.blue += blue;
   const blank = red === 0 && blue === 0;
+  game.maxDeficit = Math.max(game.maxDeficit, game.total.blue - game.total.red);
+  if (red >= 3) award("big_end");
+  if (game.stones.filter(x => x.team === "red" && inFreeGuardZone(x)).length >= 2) award("blank_guard");
+  const coinMsg = red > 0 ? Meta.earn(red * 10, "本局得分") : "";
   game.message = blank ? "空白局，后手不变"
     : `${red > 0 ? "你" : "AI"} 本局得 ${Math.max(red, blue)} 分`;
-  UI.showBanner(`第 ${game.end} 局结束\n${game.message}\n总分 你 ${game.total.red} : ${game.total.blue} AI`);
+  UI.showBanner(`第 ${game.end} 局结束\n${game.message}\n总分 你 ${game.total.red} : ${game.total.blue} AI${coinMsg ? "\n🪙 " + coinMsg : ""}`);
   if (red > 0) { Sound.score(true); spawnParticles(Rink.house.x, Rink.house.y, 42, ["#f5c542", "#d93a3a", "#ffffff"], true); }
   else if (blue > 0) Sound.score(false);
   game.phase = "endPause"; game.pauseTimer = 2.6;
@@ -146,6 +182,15 @@ function afterEndPause() {
   if (game.end >= 10 && game.total.red !== game.total.blue) {
     game.phase = "over";
     const win = game.total.red > game.total.blue;
+    Meta.data.matches++;
+    if (win) {
+      Meta.data.wins++; Meta.earn(50, "赢下比赛");
+      award("first_win");
+      if (game.total.blue === 0) award("shutout");
+      if (game.maxDeficit >= 3) award("comeback");
+      if (game.difficulty === "hard") award("hard_win");
+    }
+    Meta.save();
     UI.showBanner(win ? `🏆 你赢了！\n${game.total.red} : ${game.total.blue}\n小黑猫为你骄傲`
                       : `AI 获胜\n${game.total.red} : ${game.total.blue}\n再来一局？`);
     if (win) { Sound.win(); spawnParticles(Rink.house.x, Rink.house.y, 70, ["#f5c542", "#d93a3a", "#2f6fd0", "#ffffff"], true); }
@@ -165,6 +210,7 @@ function frame(now) {
     game.sweeping = (game.activeStone && game.activeStone.team === "red" &&
                      (game.sweepKey || game.sweepMouse)) ||
                     (game.activeStone && game.activeStone.team === "blue" && game.aiSweep);
+    if (game.sweeping && game.activeStone.team === "red") game.sweptThisThrow = true;
     stepPhysics(game.stones, dt, game.sweeping ? game.activeStone.team : null);
     if (!game.stones.some(s => s.moving)) settleThrow();
   } else if (game.phase === "aim" && game.turn === "blue") {
@@ -198,8 +244,8 @@ if (muteBtn) muteBtn.addEventListener("click", () => {
   if (!Sound.muted) Sound.click();
 });
 const aimEl = document.getElementById("aim"), powerEl = document.getElementById("power");
-aimEl.addEventListener("input", () => { game.aimDeg = parseFloat(aimEl.value); });
-powerEl.addEventListener("input", () => { game.power = parseFloat(powerEl.value); });
+aimEl.addEventListener("input", () => { game.aimDeg = parseFloat(aimEl.value); updatePredict(); });
+powerEl.addEventListener("input", () => { game.power = parseFloat(powerEl.value); updatePredict(); });
 document.getElementById("btn-throw").addEventListener("click", playerThrow);
 document.getElementById("btn-new").addEventListener("click", newMatch);
 document.getElementById("spin-left").addEventListener("click", () => { game.spin = -1; });
@@ -262,9 +308,88 @@ addEventListener("keyup", (e) => {
   if (e.key === "s" || e.key === "S") game.sweepKey = false;
 });
 
+
+/* ---------- 成就提示 / 投壶意图 / 技能 / 商店 ---------- */
+function toast(text) {
+  const el = document.getElementById("meta-toast");
+  if (el) el.textContent = text;
+  game.message = text;
+}
+function award(id) {
+  const a = Meta.unlock(id);
+  if (a) toast(`🏅 成就解锁：${a.icon} ${a.name} +20 金币`);
+}
+const INTENTS = {
+  guard:   { label: "守卫 Guard" },
+  draw:    { label: "进营 Draw" },
+  freeze:  { label: "贴壶 Freeze" },
+  takeout: { label: "击打 Takeout" },
+};
+function applyIntent(name) {
+  game.intent = name; game.intentLabel = INTENTS[name].label;
+  document.querySelectorAll(".intent-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.intent === name));
+  const blues = game.stones.filter(x => x.team === "blue" && (inHouse(x) || inFreeGuardZone(x)))
+    .sort((a, b) => distToButton(a) - distToButton(b));
+  let plan = null;
+  if (name === "guard") plan = AI.aimAt(Rink.house.x - 173, Rink.centerY, 0, game.spin);
+  else if (name === "draw") plan = AI.aimAt(Rink.house.x - 10, Rink.centerY, 4, game.spin);
+  else if (name === "freeze" && blues.length) plan = AI.aimAt(blues[0].x - 46, blues[0].y, 6, game.spin);
+  else if (name === "takeout" && blues.length) plan = AI.aimAt(blues[0].x, blues[0].y, 150, game.spin);
+  if (plan) { game.aimDeg = Math.max(-12, Math.min(12, plan.angleDeg)); game.power = Math.round(plan.power); }
+  else if (name === "freeze" || name === "takeout") toast("场上暂无对方壶，先进营占位");
+  updatePredict();
+}
+/* 落点预测分类：真实物理模拟一遍，只报区域（定心技能/强化报精确距离） */
+function updatePredict() {
+  const sim = game.stones.map(x => ({ ...x, trail: [] }));
+  const s = makeStone("red", Rink.releaseX, Rink.centerY);
+  const a = game.aimDeg * Math.PI / 180, v = powerToSpeed(game.power);
+  s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v;
+  s.spin = game.spin; s.thrown = true; s.moving = true;
+  sim.push(s);
+  for (let i = 0; i < 320 && sim.some(x => x.moving); i++) stepPhysics(sim, 1 / 30, null);
+  const hitBlue = sim.some(x => x.team === "blue" && isOutOfPlay(x));
+  let zone;
+  if (isOutOfPlay(s)) zone = "出界（移出）";
+  else if (s.x < Rink.farHogX && !s.hitSomething) zone = "未过前掷线（移出）";
+  else if (distToButton(s) <= Rink.house.rButton + Rink.stoneR) zone = "中心圈 🎯";
+  else if (inHouse(s)) zone = "大本营内";
+  else if (inFreeGuardZone(s)) zone = "自由防守区（守卫）";
+  else zone = "营外";
+  const exact = game.armedSkill === "steady" || Meta.data.upgrades.steady > 0;
+  game.predictLabel = `预计落点：${zone}` +
+    (hitBlue ? " · 可击飞对方壶 💥" : "") +
+    (exact && !isOutOfPlay(s) ? ` · 距中心 ${Math.round(distToButton(s))}` : "") +
+    ` · 意图 ${game.intentLabel}`;
+}
+document.querySelectorAll(".intent-btn").forEach(b =>
+  b.addEventListener("click", () => { Sound.init(); applyIntent(b.dataset.intent); }));
+for (const [id, key] of [["skill-sweep", "sweep"], ["skill-precision", "precision"], ["skill-steady", "steady"]]) {
+  document.getElementById(id).addEventListener("click", () => {
+    if (game.skills[key] <= 0) return;
+    game.armedSkill = game.armedSkill === key ? null : key;
+    toast(game.armedSkill ? `技能已装填：${key === "sweep" ? "强力扫冰" : key === "precision" ? "精准一投" : "猫爪定心"}，投壶时生效` : "技能取消");
+    updatePredict();
+  });
+}
+document.getElementById("skin-grid").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-skin]")?.dataset.skin;
+  if (id && Meta.buySkin(id)) toast(`皮肤已换上：${Meta.skin().name}`);
+});
+document.getElementById("upgrade-grid").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-upgrade]")?.dataset.upgrade;
+  if (id && Meta.buyUpgrade(id)) toast("强化成功，下一壶生效");
+});
+
 /* ---------- 截图演示场景（?demo=1..4，用真实渲染与物理摆拍） ---------- */
 function demoScene(n) {
   newMatch();
+  // 摆拍展示收藏进度（仅内存，不写存档）
+  Meta.data.coins = 260; Meta.data.skin = "goldpaw";
+  Meta.data.ownedSkins = ["classic", "goldpaw", "violet"];
+  Meta.data.achievements = ["first_draw", "button", "takeout", "sweep_save", "big_end", "skill_user"];
+  Meta.data.upgrades = { sweep: 1, aim: 1, steady: 0 };
   game.scores = [{ red: 2, blue: 0 }, { red: 0, blue: 1 }, { red: 1, blue: 0 }];
   game.total = { red: 3, blue: 1 }; game.end = 4; game.hammer = "red";
   const put = (team, x, y, angle) => {
@@ -274,8 +399,9 @@ function demoScene(n) {
     put("red", 772, 292); put("blue", 806, 330, 2.1); put("red", 828, 282, 1.2);
     put("blue", 742, 356, 0.2); put("red", 622, 238, 1.7); put("blue", 664, 392, 2.8);
     game.stonesLeft = { red: 5, blue: 5 }; game.turn = "red"; game.phase = "aim";
-    game.aimDeg = 3.4; game.power = 40; game.spin = 1;
-    game.message = "瞄准后按空格投壶";
+    game.spin = 1; game.armedSkill = "precision";
+    applyIntent("draw");
+    game.message = "第 4 局关键壶：精准一投已装填，瞄准进营！";
   } else if (n === 2) { // 运动中 + 扫冰
     put("blue", 782, 300, 1.9); put("red", 820, 344, 0.4); put("blue", 668, 386, 2.4);
     const s = put("red", 470, 300, 0.9);
@@ -292,14 +418,15 @@ function demoScene(n) {
     game.activeStone = s; game.phase = "moving"; game.turn = "red";
     spawnParticles(786, 306, 22, ["#ffffff", "#cfe6fb", "#f5c542"], false);
     game.stonesLeft = { red: 3, blue: 4 };
-    game.message = "大力击打！";
+    game.intent = "takeout"; game.intentLabel = "击打 Takeout"; game.message = "大力击打！击飞对方营内壶";
   } else if (n === 4) { // 局末计分
     put("red", 780, 300); put("red", 806, 326, 1.8); put("blue", 842, 288, 0.7);
     put("blue", 736, 348, 2.6); put("red", 660, 262, 1.3);
     game.stonesLeft = { red: 0, blue: 0 }; game.phase = "endPause";
     game.scores[3] = { red: 2, blue: 0 }; game.total = { red: 5, blue: 1 };
     game.message = "你本局得 2 分";
-    UI.showBanner("第 4 局结束\n你本局得 2 分\n总分 你 5 : 1 AI");
+    UI.showBanner("第 4 局结束\n你本局得 2 分 · 🪙 +20 金币\n总分 你 5 : 1 AI");
+    toast("🏅 成就解锁：🔥 一局大胜 +20 金币");
     for (const ox of [-150, -70, 30, 110])
       spawnParticles(Rink.house.x + ox, Rink.house.y - 130, 14, ["#f5c542", "#d93a3a", "#2f6fd0", "#ffffff"], true);
     for (let i = 0; i < 34; i++) stepParticles(1 / 60);
@@ -308,5 +435,5 @@ function demoScene(n) {
   Render.draw(ctx, game); UI.render(game);
 }
 const demo = new URLSearchParams(location.search).get("demo");
-if (demo) demoScene(parseInt(demo, 10)); else newMatch();
+if (demo) demoScene(parseInt(demo, 10)); else { newMatch(); updatePredict(); }
 requestAnimationFrame(frame);

@@ -117,7 +117,8 @@ const Render = {
       if (i % 2 === 0) pts.push({ x: s.x, y: s.y });
     }
     ctx.save();
-    const show = Math.max(8, Math.floor(pts.length * 0.82));
+    const ratio = game.armedSkill === "precision" ? 1 : Meta.previewRatio();
+    const show = Math.max(8, Math.floor(pts.length * ratio));
     for (let i = 1; i < show; i++) {
       const t = i / pts.length;
       ctx.fillStyle = `rgba(217,58,58,${0.85 - t * 0.55})`;
@@ -174,10 +175,10 @@ const Render = {
     const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.2, 0, 0, r);
     g.addColorStop(0, "#ffffff"); g.addColorStop(0.55, "#d3dde8"); g.addColorStop(1, "#879cb2");
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = highlight ? "#f5c542" : "#5f748c"; ctx.lineWidth = highlight ? 3 : 1.6; ctx.stroke();
+    ctx.strokeStyle = highlight ? (team === "red" ? Meta.skin().glow : "#f5c542") : "#5f748c"; ctx.lineWidth = highlight ? 3 : 1.6; ctx.stroke();
     // 队色环
     const cg = ctx.createRadialGradient(-r * 0.25, -r * 0.3, r * 0.1, 0, 0, r * 0.7);
-    if (team === "red") { cg.addColorStop(0, "#f06666"); cg.addColorStop(1, "#c22f2f"); }
+    if (team === "red") { const sk = Meta.skin(); cg.addColorStop(0, sk.ring[0]); cg.addColorStop(1, sk.ring[1]); }
     else { cg.addColorStop(0, "#5b93e6"); cg.addColorStop(1, "#2563b8"); }
     ctx.beginPath(); ctx.arc(0, 0, r * 0.68, 0, 7); ctx.fillStyle = cg; ctx.fill();
     ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1; ctx.stroke();
@@ -248,7 +249,7 @@ const Render = {
   },
   hud(ctx, game) {
     ctx.fillStyle = "#10233b"; ctx.font = "bold 19px sans-serif"; ctx.textAlign = "left";
-    ctx.fillText(`第 ${game.end} 局 / 共 10 局`, 40, 44);
+    ctx.fillText(`🏟️ 小屋杯 · 第 ${game.end} 局 / 共 10 局`, 40, 44);
     ctx.font = "15px sans-serif"; ctx.fillStyle = "#3c5878";
     const turnText = game.phase === "over" ? "比赛结束"
       : game.phase === "moving" ? (game.turn === "red" ? "你的冰壶滑行中" : "AI 冰壶滑行中")
@@ -259,6 +260,11 @@ const Render = {
     ctx.fillText(`你 ${game.total.red} : ${game.total.blue} AI`, Rink.W - 40, 44);
     ctx.font = "14px sans-serif"; ctx.fillStyle = "#3c5878";
     ctx.fillText(game.message || "", Rink.W - 40, 68);
+    ctx.textAlign = "left"; ctx.font = "bold 14px sans-serif"; ctx.fillStyle = "#b8860b";
+    ctx.fillText(`🪙 ${Meta.data.coins} 金币 · 成就 ${Meta.data.achievements.length}/${Meta.ACHIEVEMENTS.length}` +
+      (game.intent ? ` · 意图：${game.intentLabel}` : ""), 40, Rink.H - 18);
+    ctx.textAlign = "right"; ctx.fillStyle = "#3c5878"; ctx.font = "13px sans-serif";
+    ctx.fillText(`皮肤：${Meta.skin().name} · 技能剩余 强扫${game.skills.sweep} 精准${game.skills.precision} 定心${game.skills.steady}`, Rink.W - 40, Rink.H - 18);
   },
 };
 function roundRect(ctx, x, y, w, h, r) {

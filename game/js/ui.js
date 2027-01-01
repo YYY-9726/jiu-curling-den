@@ -6,7 +6,10 @@ const UI = {
     for (const id of ["scoreboard", "turn-indicator", "hammer-indicator",
                       "stones-red", "stones-blue", "aim", "power", "aim-val",
                       "power-val", "btn-throw", "btn-sweep", "banner",
-                      "spin-left", "spin-right", "difficulty"]) {
+                      "spin-left", "spin-right", "difficulty", "coin-label", "ach-progress",
+                      "ach-grid", "skin-grid", "upgrade-grid", "meta-toast",
+                      "intent-label", "predict-label", "stage-label",
+                      "skill-sweep", "skill-precision", "skill-steady"]) {
       this.els[id] = document.getElementById(id);
     }
   },
@@ -46,6 +49,41 @@ const UI = {
     this.els["spin-right"].classList.toggle("active", game.spin > 0);
     this.els["btn-throw"].disabled = !(game.phase === "aim" && game.turn === "red");
     this.els["btn-sweep"].classList.toggle("sweeping", !!game.sweeping);
+    this.renderMeta(game);
+  },
+  /* 收藏面板：签名不变不重建 DOM，保证按钮可点（render 每帧调用） */
+  renderMeta(game) {
+    const d = Meta.data;
+    this.els["coin-label"].textContent = `🪙 ${d.coins}`;
+    this.els["ach-progress"].textContent = `${d.achievements.length}/${Meta.ACHIEVEMENTS.length} · 已解锁 +20 金币/个`;
+    this.els["intent-label"].textContent = game.intentLabel || "";
+    this.els["predict-label"].textContent = game.predictLabel || "";
+    const rivals = { easy: "小猫陪练", normal: "认真对手", hard: "冰场老手" };
+    this.els["stage-label"].textContent =
+      `🏟️ 小屋杯 · 第 ${Math.min(game.end, 10)}/10 局 · 对手：${rivals[game.difficulty]} · 后手 ${game.hammer === "red" ? "你 🔨" : "AI 🔨"}`;
+    for (const [id, key] of [["skill-sweep", "sweep"], ["skill-precision", "precision"], ["skill-steady", "steady"]]) {
+      const b = this.els[id];
+      b.disabled = game.skills[key] <= 0 || !(game.phase === "aim" && game.turn === "red");
+      b.classList.toggle("armed", game.armedSkill === key);
+    }
+    const sig = [d.coins, d.skin, d.ownedSkins.join(","), d.achievements.join(","),
+                 d.upgrades.sweep, d.upgrades.aim, d.upgrades.steady].join("|");
+    if (sig === this._metaSig) return;
+    this._metaSig = sig;
+    this.els["ach-grid"].innerHTML = Meta.ACHIEVEMENTS.map(a => {
+      const got = d.achievements.includes(a.id);
+      return `<div class="ach${got ? "" : " locked"}" title="${a.name}：${a.desc}">${a.icon}<small>${a.name}</small></div>`;
+    }).join("");
+    this.els["skin-grid"].innerHTML = Meta.SKINS.map(sk => {
+      const owned = d.ownedSkins.includes(sk.id), eq = d.skin === sk.id;
+      const label = eq ? "使用中" : owned ? "换上" : `🪙 ${sk.cost}`;
+      return `<button class="shop-btn${eq ? " equipped" : ""}" data-skin="${sk.id}" type="button" ${!owned && d.coins < sk.cost ? "disabled" : ""}>● ${sk.name} <small>${sk.en}</small><br><small>${label}</small></button>`;
+    }).join("");
+    this.els["upgrade-grid"].innerHTML = Meta.UPGRADES.map(u => {
+      const lv = d.upgrades[u.id], maxed = lv >= 3;
+      const label = maxed ? "已满级" : `升级 🪙 ${u.costs[lv]}`;
+      return `<button class="shop-btn" data-upgrade="${u.id}" type="button" ${maxed || d.coins < u.costs[lv] ? "disabled" : ""}>${u.name} ${"★".repeat(lv)}${"☆".repeat(3 - lv)}<br><small>${u.desc} · ${label}</small></button>`;
+    }).join("");
   },
   showBanner(text) {
     this.els.banner.textContent = text;
