@@ -18,15 +18,22 @@
     </svg>
     <div>
       <h1>九的冰壶小屋</h1>
-      <p class="subtitle">Jiu's Curling Den · 10 局 × 每局 8 壶 · 扫冰/旋向/技能 · 三档 AI 对手 · 成就金币皮肤</p>
+      <p class="subtitle">Jiu's Curling Den · 扫冰/旋向/技能 · 成就金币皮肤</p>
+      <div class="badges" aria-label="玩法量化">
+        <span class="badge"><b>10</b>局 × <b>8</b>壶</span>
+        <span class="badge"><b>3</b>档 AI</span>
+        <span class="badge"><b>3</b>技能</span>
+        <span class="badge"><b>12</b>成就</span>
+        <span class="badge"><b>5</b>皮肤</span>
+      </div>
     </div>
   </div>
   <div class="top-actions">
     <label class="diff-label" for="difficulty">AI 难度</label>
     <select id="difficulty">
-      <option value="easy">简单 · 小猫陪练</option>
-      <option value="normal" selected>普通 · 认真对手</option>
-      <option value="hard">困难 · 冰场老手</option>
+      <option value="easy">简单 · 奶猫陪练（玩家胜率≈98%）</option>
+      <option value="normal" selected>普通 · 橘猫对手（玩家胜率≈52%）</option>
+      <option value="hard">困难 · 山猫老手（玩家胜率≈35%）</option>
     </select>
     <button id="btn-mute" class="btn btn-ghost" type="button">🔊 音效开</button>
     <button id="btn-new" class="btn btn-ghost" type="button">新比赛</button>
@@ -60,7 +67,7 @@
         <span id="turn-indicator" class="turn-indicator"></span>
         <span id="hammer-indicator" class="hammer-indicator"></span>
       </div>
-      <div id="stage-label" class="stage-label">🏟️ 小屋杯 · 第 1/10 局 · 对手：认真对手</div>
+      <div id="stage-label" class="stage-label">🏟️ 小屋杯 · 第 1/10 局 · 对手：橘猫对手 · 你胜率≈52%</div>
       <div class="stones-line">
         <div><span class="dot dot-red"></span>你 <span id="stones-red" class="stones"></span></div>
         <div><span class="dot dot-blue"></span>AI <span id="stones-blue" class="stones"></span></div>
