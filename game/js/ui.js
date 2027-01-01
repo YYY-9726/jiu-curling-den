@@ -55,10 +55,10 @@ const UI = {
   renderMeta(game) {
     const d = Meta.data;
     this.els["coin-label"].textContent = `🪙 ${d.coins}`;
-    this.els["ach-progress"].textContent = `${d.achievements.length}/${Meta.ACHIEVEMENTS.length} · 已解锁 +20 金币/个`;
+    this.els["ach-progress"].textContent = `已解锁 ${d.achievements.length}/${Meta.ACHIEVEMENTS.length} · 每个 +20 金币`;
     this.els["intent-label"].textContent = game.intentLabel || "";
     this.els["predict-label"].textContent = game.predictLabel || "";
-    const rivals = { easy: "小猫陪练", normal: "认真对手", hard: "冰场老手" };
+    const rivals = { easy: "奶猫陪练 · 你胜率≈98%", normal: "橘猫对手 · 你胜率≈52%", hard: "山猫老手 · 你胜率≈35%" };
     this.els["stage-label"].textContent =
       `🏟️ 小屋杯 · 第 ${Math.min(game.end, 10)}/10 局 · 对手：${rivals[game.difficulty]} · 后手 ${game.hammer === "red" ? "你 🔨" : "AI 🔨"}`;
     for (const [id, key] of [["skill-sweep", "sweep"], ["skill-precision", "precision"], ["skill-steady", "steady"]]) {
@@ -70,7 +70,10 @@ const UI = {
                  d.upgrades.sweep, d.upgrades.aim, d.upgrades.steady].join("|");
     if (sig === this._metaSig) return;
     this._metaSig = sig;
-    this.els["ach-grid"].innerHTML = Meta.ACHIEVEMENTS.map(a => {
+    // 已解锁成就前置放大展示，未解锁排后面
+    const ordered = [...Meta.ACHIEVEMENTS].sort((a, b) =>
+      (d.achievements.includes(b.id) ? 1 : 0) - (d.achievements.includes(a.id) ? 1 : 0));
+    this.els["ach-grid"].innerHTML = ordered.map(a => {
       const got = d.achievements.includes(a.id);
       return `<div class="ach${got ? "" : " locked"}" title="${a.name}：${a.desc}">${a.icon}<small>${a.name}</small></div>`;
     }).join("");

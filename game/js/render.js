@@ -17,8 +17,8 @@ const Render = {
   },
   sheet(ctx) {
     const sh = Rink.sheet;
-    const g = ctx.createLinearGradient(0, sh.y, 0, sh.y + sh.h);
-    g.addColorStop(0, "#f8fcff"); g.addColorStop(0.5, "#e9f4fd"); g.addColorStop(1, "#dceefb");
+    const g = ctx.createLinearGradient(0, sh.y, sh.w, sh.y + sh.h);
+    g.addColorStop(0, "#eef7ff"); g.addColorStop(0.45, "#d9ecfc"); g.addColorStop(1, "#bcdcf6");
     ctx.fillStyle = g;
     roundRect(ctx, sh.x, sh.y, sh.w, sh.h, 14); ctx.fill();
     ctx.save(); roundRect(ctx, sh.x, sh.y, sh.w, sh.h, 14); ctx.clip();
@@ -41,8 +41,23 @@ const Render = {
     sheen.addColorStop(0.5, "rgba(255,255,255,0.20)");
     sheen.addColorStop(0.68, "rgba(255,255,255,0)");
     ctx.fillStyle = sheen; ctx.fillRect(sh.x, sh.y, sh.w, sh.h);
+    // 左侧小屋装饰（原创手绘：屋顶+猫耳烟囱+爪印门），填补空白冰面
+    ctx.save(); ctx.translate(150, 148); ctx.globalAlpha = 0.16;
+    ctx.fillStyle = "#2f6fd0";
+    ctx.beginPath(); ctx.moveTo(-58, 6); ctx.lineTo(0, -52); ctx.lineTo(58, 6); ctx.closePath(); ctx.fill();
+    ctx.fillRect(-44, 6, 88, 58);
+    ctx.beginPath(); ctx.moveTo(26, -38); ctx.lineTo(34, -62); ctx.lineTo(44, -40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#ffffff"; roundRect(ctx, -15, 26, 30, 38, 13); ctx.fill();
+    ctx.fillStyle = "#f5c542";
+    ctx.beginPath(); ctx.ellipse(0, 48, 7, 5.4, 0, 0, 7); ctx.fill();
+    for (const [tx, ty] of [[-8.6, 38], [-3, 34.6], [3, 34.6], [8.6, 38]]) {
+      ctx.beginPath(); ctx.ellipse(tx, ty, 2.6, 3.4, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = "rgba(47,111,208,0.30)"; ctx.font = "bold 15px sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("九的小屋", 150, 240); ctx.restore();
     // 小猫爪印水印（原创装饰）
-    ctx.fillStyle = "rgba(90,140,200,0.10)";
+    ctx.fillStyle = "rgba(90,140,200,0.13)";
     for (const [px, py, r] of [[210, 170, -0.4], [330, 452, 0.3], [470, 150, -0.2], [560, 470, 0.45]]) {
       ctx.save(); ctx.translate(px, py); ctx.rotate(r); ctx.scale(1.6, 1.6);
       ctx.beginPath(); ctx.ellipse(0, 8, 11, 8.5, 0, 0, 7); ctx.fill();
@@ -63,8 +78,8 @@ const Render = {
   house(ctx) {
     const h = Rink.house;
     const rings = [
-      [h.rOuter, "#3578d8", "#2563b8"], [h.rMid, "#ffffff", "#e8f1f9"],
-      [h.rInner, "#e04a4a", "#c22f2f"], [h.rButton, "#ffffff", "#eef4fb"],
+      [h.rOuter, "#1f6fe0", "#0f4fae"], [h.rMid, "#ffffff", "#dcecfa"],
+      [h.rInner, "#f03030", "#b80f1e"], [h.rButton, "#fff7d6", "#f5c542"],
     ];
     for (const [r, c1, c2] of rings) {
       const g = ctx.createRadialGradient(h.x - r * 0.3, h.y - r * 0.35, r * 0.15, h.x, h.y, r);
@@ -121,19 +136,39 @@ const Render = {
     const show = Math.max(8, Math.floor(pts.length * ratio));
     for (let i = 1; i < show; i++) {
       const t = i / pts.length;
-      ctx.fillStyle = `rgba(217,58,58,${0.85 - t * 0.55})`;
-      ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 3.4 - t * 1.6, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(pts[i].x, pts[i].y, 4.6 - t * 2, 0, 7);
+      ctx.fillStyle = `rgba(240,48,48,${0.95 - t * 0.5})`; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.2; ctx.stroke();
     }
-    // 预计落点：半透明幽灵壶 + 十字
+    // 预计落点：半透明幽灵壶 + 猫爪印 + 量化标注（距中心/力度/预计得分）
     const end = pts[pts.length - 1];
-    ctx.globalAlpha = 0.45;
+    ctx.globalAlpha = 0.5;
     this.stoneShape(ctx, end.x, end.y, "red", 0.5, false);
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = "rgba(217,58,58,0.9)"; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(end.x - 9, end.y); ctx.lineTo(end.x + 9, end.y);
-    ctx.moveTo(end.x, end.y - 9); ctx.lineTo(end.x, end.y + 9);
-    ctx.stroke();
+    ctx.save(); ctx.translate(end.x, end.y); ctx.fillStyle = "rgba(184,15,30,0.92)";
+    ctx.beginPath(); ctx.ellipse(0, 4, 7, 5.4, 0, 0, 7); ctx.fill();
+    for (const [tx, ty] of [[-8.6, -2], [-3, -6], [3, -6], [8.6, -2]]) {
+      ctx.beginPath(); ctx.ellipse(tx, ty, 2.6, 3.4, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    const inPlay = sim.filter(x => !isOutOfPlay(x) && inHouse(x))
+      .sort((a, b) => distToButton(a) - distToButton(b));
+    let estPts = 0;
+    if (inPlay.length && inPlay[0].team === "red") {
+      const opp = inPlay.find(x => x.team === "blue");
+      const limit = opp ? distToButton(opp) : Infinity;
+      estPts = inPlay.filter(x => x.team === "red" && distToButton(x) < limit).length;
+    }
+    const label = `距中心 ${Math.round(distToButton(s) / 10) * 10} · 力度 ${Math.round(game.power)}%` +
+      (estPts > 0 ? ` · 预计 +${estPts} 分` : "");
+    ctx.font = "bold 14px sans-serif";
+    const tw = ctx.measureText(label).width + 18;
+    const lx = Math.max(Rink.sheet.x + 4, Math.min(end.x - tw / 2, Rink.sheet.x + Rink.sheet.w - tw - 4));
+    const ly = end.y > Rink.centerY ? end.y - Rink.stoneR - 42 : end.y + Rink.stoneR + 12;
+    ctx.fillStyle = "rgba(13,31,54,0.92)"; roundRect(ctx, lx, ly, tw, 26, 8); ctx.fill();
+    ctx.strokeStyle = "#f5c542"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#ffd964"; ctx.textAlign = "center";
+    ctx.fillText(label, lx + tw / 2, ly + 18);
     ctx.restore();
     // 待投冰壶（带呼吸高光）
     const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 320);
@@ -169,8 +204,8 @@ const Render = {
     const r = Rink.stoneR;
     ctx.save(); ctx.translate(x, y);
     // 投影
-    ctx.beginPath(); ctx.ellipse(2.5, 5, r, r * 0.92, 0, 0, 7);
-    ctx.fillStyle = "rgba(30,60,100,0.28)"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(3.5, 6.5, r * 1.02, r * 0.94, 0, 0, 7);
+    ctx.fillStyle = "rgba(16,35,59,0.38)"; ctx.fill();
     // 花岗岩壶身
     const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.2, 0, 0, r);
     g.addColorStop(0, "#ffffff"); g.addColorStop(0.55, "#d3dde8"); g.addColorStop(1, "#879cb2");

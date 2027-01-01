@@ -358,9 +358,21 @@ function updatePredict() {
   else if (inFreeGuardZone(s)) zone = "自由防守区（守卫）";
   else zone = "营外";
   const exact = game.armedSkill === "steady" || Meta.data.upgrades.steady > 0;
+  // 预判量化：距中心（定心技能/强化给精确值，否则约数）+ 力度% + 若现在结算的预计得分
+  const inPlay = sim.filter(x => !isOutOfPlay(x) && inHouse(x))
+    .sort((a, b) => distToButton(a) - distToButton(b));
+  let estPts = 0;
+  if (inPlay.length && inPlay[0].team === "red") {
+    const opp = inPlay.find(x => x.team === "blue");
+    const limit = opp ? distToButton(opp) : Infinity;
+    estPts = inPlay.filter(x => x.team === "red" && distToButton(x) < limit).length;
+  }
+  const dist = Math.round(distToButton(s));
   game.predictLabel = `预计落点：${zone}` +
     (hitBlue ? " · 可击飞对方壶 💥" : "") +
-    (exact && !isOutOfPlay(s) ? ` · 距中心 ${Math.round(distToButton(s))}` : "") +
+    (!isOutOfPlay(s) ? ` · 距中心 ${exact ? dist : "约" + Math.round(dist / 10) * 10}` : "") +
+    ` · 力度 ${Math.round(game.power)}%` +
+    (estPts > 0 ? ` · 预计得分 +${estPts}` : "") +
     ` · 意图 ${game.intentLabel}`;
 }
 document.querySelectorAll(".intent-btn").forEach(b =>
@@ -409,7 +421,8 @@ function demoScene(n) {
     for (let i = 0; i < 20; i++) stepPhysics(game.stones, 1 / 60, "red");
     game.activeStone = s; game.sweeping = true; game.phase = "moving"; game.turn = "red";
     game.stonesLeft = { red: 4, blue: 5 };
-    game.message = "冰壶滑行中…按住 S 扫冰！";
+    game.skills.sweep = 0; // 强力扫冰技能已用出
+    game.message = "🧹 强力扫冰技能发动！滑得更远、弧线更直";
   } else if (n === 3) { // 击打瞬间
     put("blue", 786, 306, 2.2); put("blue", 824, 338, 1.1); put("red", 752, 362, 0.3);
     const s = put("red", 716, 300, 1.4);
@@ -419,6 +432,8 @@ function demoScene(n) {
     spawnParticles(786, 306, 22, ["#ffffff", "#cfe6fb", "#f5c542"], false);
     game.stonesLeft = { red: 3, blue: 4 };
     game.intent = "takeout"; game.intentLabel = "击打 Takeout"; game.message = "大力击打！击飞对方营内壶";
+    document.querySelectorAll(".intent-btn").forEach(b =>
+      b.classList.toggle("active", b.dataset.intent === "takeout"));
   } else if (n === 4) { // 局末计分
     put("red", 780, 300); put("red", 806, 326, 1.8); put("blue", 842, 288, 0.7);
     put("blue", 736, 348, 2.6); put("red", 660, 262, 1.3);
@@ -431,6 +446,9 @@ function demoScene(n) {
       spawnParticles(Rink.house.x + ox, Rink.house.y - 130, 14, ["#f5c542", "#d93a3a", "#2f6fd0", "#ffffff"], true);
     for (let i = 0; i < 34; i++) stepParticles(1 / 60);
   }
+  if (n === 2) game.power = 55;
+  if (n === 3) game.power = 85;
+  updatePredict();
   game.frozen = true; // 摆拍定格：只渲染不推进，保证截图稳定
   Render.draw(ctx, game); UI.render(game);
 }
