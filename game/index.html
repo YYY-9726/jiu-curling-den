@@ -18,7 +18,7 @@
     </svg>
     <div>
       <h1>九的冰壶小屋</h1>
-      <p class="subtitle">Jiu's Curling Den · 你（红队）对 AI（蓝队）· 十局定胜负</p>
+      <p class="subtitle">Jiu's Curling Den · 10 局 × 每局 8 壶 · 扫冰/旋向/技能 · 三档 AI 对手 · 成就金币皮肤</p>
     </div>
   </div>
   <div class="top-actions">
@@ -34,10 +34,23 @@
 </header>
 
 <main class="layout">
+  <div class="left-col">
   <section class="rink-wrap">
     <canvas id="rink" width="980" height="620"></canvas>
     <div id="banner" class="banner hidden"></div>
   </section>
+    <div class="card meta-card">
+      <h2>小屋收藏 <span class="en">Den Collection</span> <span id="coin-label" class="coin-label">🪙 120</span></h2>
+      <div class="meta-head">成就墙 <span id="ach-progress" class="en"></span></div>
+      <div id="ach-grid" class="ach-grid"></div>
+      <div class="meta-head">皮肤商店 <span class="en">Skins · 金币只靠游玩获得</span></div>
+      <div id="skin-grid" class="shop-grid"></div>
+      <div class="meta-head">属性强化 <span class="en">Upgrades · 每项上限 3 级</span></div>
+      <div id="upgrade-grid" class="shop-grid"></div>
+      <p id="meta-toast" class="meta-toast"></p>
+    </div>
+
+  </div>
 
   <aside class="panel">
     <div class="card scoreboard-card">
@@ -47,6 +60,7 @@
         <span id="turn-indicator" class="turn-indicator"></span>
         <span id="hammer-indicator" class="hammer-indicator"></span>
       </div>
+      <div id="stage-label" class="stage-label">🏟️ 小屋杯 · 第 1/10 局 · 对手：认真对手</div>
       <div class="stones-line">
         <div><span class="dot dot-red"></span>你 <span id="stones-red" class="stones"></span></div>
         <div><span class="dot dot-blue"></span>AI <span id="stones-blue" class="stones"></span></div>
@@ -77,6 +91,24 @@
           <button id="spin-right" class="seg-btn active" type="button">右旋 ↻</button>
         </div>
       </div>
+      <div class="shotcall">
+        <div class="shotcall-head">投壶意图 <span class="en">Shot Call</span><span id="intent-label" class="intent-label">进营 Draw</span></div>
+        <div class="intent-grid">
+          <button class="intent-btn" data-intent="guard" type="button">🛡️ 守卫<br><small>Guard · 挡中路</small></button>
+          <button class="intent-btn active" data-intent="draw" type="button">🎯 进营<br><small>Draw · 停营内</small></button>
+          <button class="intent-btn" data-intent="freeze" type="button">🧲 贴壶<br><small>Freeze · 贴住对方</small></button>
+          <button class="intent-btn" data-intent="takeout" type="button">💥 击打<br><small>Takeout · 击飞对方</small></button>
+        </div>
+        <p id="predict-label" class="predict-label">预计落点：大本营</p>
+      </div>
+      <div class="skills">
+        <div class="shotcall-head">技能 <span class="en">Skills · 每场各 1 次，AI 也有</span></div>
+        <div class="skill-grid">
+          <button id="skill-sweep" class="skill-btn" type="button">🧹 强力扫冰<br><small>Power Sweep</small></button>
+          <button id="skill-precision" class="skill-btn" type="button">✨ 精准一投<br><small>Precision</small></button>
+          <button id="skill-steady" class="skill-btn" type="button">🐾 猫爪定心<br><small>Steady Paw</small></button>
+        </div>
+      </div>
       <button id="btn-throw" class="btn btn-primary" type="button">投壶（空格）</button>
       <button id="btn-sweep" class="btn btn-sweep" type="button">按住扫冰（S / 鼠标按住冰面）</button>
       <p class="tip">扫冰能让冰壶滑得更远、弧线更直。拖拽冰面可定方向+力度（触控同样），虚线是预计轨迹、✕ 是预计落点。</p>
@@ -100,6 +132,7 @@
 <script src="js/physics.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ai.js"></script>
+<script src="js/meta.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>
