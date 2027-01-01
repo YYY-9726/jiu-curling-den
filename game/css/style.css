@@ -112,3 +112,48 @@ canvas#rink { display: block; width: 100%; height: auto; border-radius: 12px; cu
   .control-row input[type="range"] { height: 34px; }
   .banner { font-size: 20px; padding: 16px 22px; width: max-content; max-width: 92%; }
 }
+
+/* 投壶意图 / 技能 / 收藏面板 */
+.stage-label { margin-top: 10px; font-size: 13px; font-weight: 700; color: var(--ink-soft);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; }
+.shotcall, .skills { margin-top: 14px; }
+.shotcall-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.shotcall-head .en, .meta-head .en { font-size: 11.5px; color: var(--ink-soft); font-weight: 400; }
+.intent-label { float: right; color: var(--red); }
+.intent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.intent-btn, .skill-btn, .shop-btn { border: 1px solid var(--line); background: var(--paper);
+  border-radius: 11px; padding: 9px 6px; font-size: 14px; font-weight: 700; cursor: pointer;
+  color: var(--ink); line-height: 1.35; transition: filter .12s ease, transform .06s ease; }
+.intent-btn small, .skill-btn small, .shop-btn small { font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+.intent-btn:hover, .skill-btn:hover, .shop-btn:hover { filter: brightness(.97); }
+.intent-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+.intent-btn.active small { color: #bcd4ec; }
+.predict-label { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+.skill-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.skill-btn { font-size: 13px; }
+.skill-btn.armed { background: linear-gradient(180deg,#ffd964,#f0b93a); border-color: #d99a12; color: #5b4300; }
+.skill-btn:disabled, .shop-btn:disabled { opacity: .45; cursor: not-allowed; }
+.coin-label { float: right; color: #b8860b; font-size: 15px; }
+.meta-head { font-size: 13.5px; font-weight: 700; margin: 12px 0 7px; }
+.ach-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.ach { text-align: center; font-size: 19px; padding: 6px 0 4px; border-radius: 9px;
+  background: #fdf3d7; border: 1px solid #f0d98a; }
+.ach small { display: block; font-size: 9.5px; color: var(--ink-soft); margin-top: 2px; }
+.ach.locked { background: var(--paper); border-color: var(--line); filter: grayscale(1); opacity: .45; }
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shop-btn { font-size: 13px; text-align: left; padding: 8px 10px; }
+.shop-btn.equipped { border-color: var(--gold); background: #fdf3d7; }
+.meta-toast { margin: 10px 0 0; font-size: 12.5px; color: #b8860b; font-weight: 700; min-height: 16px; }
+
+/* 紧凑布局：收藏面板尽量同屏可见 */
+.card { padding: 12px 16px; }
+.card h2 { margin-bottom: 8px; }
+.control-row { margin: 8px 0; }
+.intent-btn, .skill-btn { padding: 6px 4px; }
+.btn { padding: 10px 0; margin-top: 8px; }
+.scoreboard th, .scoreboard td { padding: 2px 0; }
+.panel { gap: 11px; }
+.left-col { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 11px; }
+.left-col .ach-grid { grid-template-columns: repeat(12, 1fr); }
+.left-col .shop-grid { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1080px) { .left-col .ach-grid { grid-template-columns: repeat(6, 1fr); } }
